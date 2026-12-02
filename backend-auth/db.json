@@ -1,0 +1,21 @@
+{
+  "users": [
+    {
+      "email": "admin@correo.com",
+      "password": "$2a$10$j.ZfcFm.wpW3TtDDT.NOpu.Dt8wzN6blRl5xyn2qekcbuvsuLncta",
+      "id": 1
+    }
+  ],
+  "productos": [
+    {
+      "id": 1,
+      "nombre": "Teclado",
+      "precio": 150000
+    },
+    {
+      "id": 2,
+      "nombre": "Mouse",
+      "precio": 80000
+    }
+  ]
+}
