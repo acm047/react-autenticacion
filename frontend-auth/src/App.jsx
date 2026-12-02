@@ -1,16 +1,21 @@
-import { useState } from "react";
+﻿import { useState, useCallback } from "react";
 import Login from "./components/login";
 import RegisterComponent from "./components/RegisterComponent";
 import Productos from "./components/Productos";
+import { useInactividad } from "./hooks/useInactividad";
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem("token"));
   const [vistaAuth, setVistaAuth] = useState("login");
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("role");
     setToken(null);
     setVistaAuth("login");
-  };
+  }, []);
+
+  useInactividad(Boolean(token), 120000, handleLogout);
 
   if (token) {
     return <Productos onLogout={handleLogout} />;

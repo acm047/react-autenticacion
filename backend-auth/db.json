@@ -3,6 +3,7 @@
     {
       "email": "admin@correo.com",
       "password": "$2a$10$j.ZfcFm.wpW3TtDDT.NOpu.Dt8wzN6blRl5xyn2qekcbuvsuLncta",
+      "role": "admin",
       "id": 1
     }
   ],
