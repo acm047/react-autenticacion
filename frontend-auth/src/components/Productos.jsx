@@ -6,7 +6,9 @@ import AdminUsuarios from "./AdminUsuarios";
 function Productos({ onLogout }) {
   const [productos, setProductos] = useState([]);
   const [error, setError] = useState("");
-  const [vista, setVista] = useState("productos");
+  const [vista, setVista] = useState("productos"); // "productos" | "usuarios"
+  const [busqueda, setBusqueda] = useState("");
+  const [precioMax, setPrecioMax] = useState("");
   const role = localStorage.getItem("role");
 
   useEffect(() => {
@@ -52,6 +54,15 @@ function Productos({ onLogout }) {
     onLogout();
   };
 
+  const productosFiltrados = productos.filter((prod) => {
+    const coincideNombre = prod.nombre
+      .toLowerCase()
+      .includes(busqueda.trim().toLowerCase());
+    const coincidePrecio =
+      precioMax === "" ? true : Number(prod.precio) <= Number(precioMax);
+    return coincideNombre && coincidePrecio;
+  });
+
   return (
     <div>
       <h2>Panel ({role})</h2>
@@ -71,9 +82,34 @@ function Productos({ onLogout }) {
           <h3>Productos</h3>
           <CrearProducto onProductoCreado={handleProductoCreado} />
 
+          <div>
+            <input
+              type="text"
+              placeholder="Buscar por nombre..."
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+            />
+            <input
+              type="number"
+              placeholder="Precio máximo..."
+              value={precioMax}
+              onChange={(e) => setPrecioMax(e.target.value)}
+            />
+            {(busqueda || precioMax !== "") && (
+              <button
+                onClick={() => {
+                  setBusqueda("");
+                  setPrecioMax("");
+                }}
+              >
+                Limpiar filtros
+              </button>
+            )}
+          </div>
+
           {error && <p>{error}</p>}
           <ul>
-            {productos.map((prod) => (
+            {productosFiltrados.map((prod) => (
               <li key={prod.id}>
                 {prod.nombre} — ${prod.precio}
                 {role === "admin" && (
@@ -88,6 +124,9 @@ function Productos({ onLogout }) {
               </li>
             ))}
           </ul>
+          {productosFiltrados.length === 0 && (
+            <p>No hay productos que coincidan con el filtro.</p>
+          )}
         </div>
       )}
     </div>
