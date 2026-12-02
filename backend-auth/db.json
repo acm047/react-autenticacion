@@ -12,6 +12,11 @@
       "id": 2,
       "nombre": "Mouse",
       "precio": 80000
+    },
+    {
+      "nombre": "papaya",
+      "precio": 5555555,
+      "id": 3
     }
   ]
 }

@@ -7,11 +7,18 @@ import HistorialAuditoria from "./HistorialAuditoria";
 function Productos({ onLogout }) {
   const [productos, setProductos] = useState([]);
   const [error, setError] = useState("");
-  const [vista, setVista] = useState("productos"); // "productos" | "usuarios"
+  const [vista, setVista] = useState("productos");
   const [busqueda, setBusqueda] = useState("");
   const [precioMax, setPrecioMax] = useState("");
-  const [logs, setLogs] = useState([]);
+  const [logs, setLogs] = useState(() => {
+    const guardado = localStorage.getItem("historial_auditoria");
+    return guardado ? JSON.parse(guardado) : [];
+  });
   const role = localStorage.getItem("role");
+
+  useEffect(() => {
+    localStorage.setItem("historial_auditoria", JSON.stringify(logs));
+  }, [logs]);
 
   const registrarLog = (detalle) => {
     const nuevoLog = {
@@ -96,6 +103,10 @@ function Productos({ onLogout }) {
   return (
     <div>
       <h2>Panel ({role})</h2>
+      <p>
+        Productos cargados: <strong>{productos.length}</strong> | Acciones en
+        historial: <strong>{logs.length}</strong>
+      </p>
       <button onClick={handleLogout}>Cerrar sesión</button>
 
       {role === "admin" && (
@@ -162,7 +173,13 @@ function Productos({ onLogout }) {
         </div>
       )}
 
-      <HistorialAuditoria logs={logs} onLimpiar={() => setLogs([])} />
+      <HistorialAuditoria
+        logs={logs}
+        onLimpiar={() => {
+          setLogs([]);
+          localStorage.removeItem("historial_auditoria");
+        }}
+      />
     </div>
   );
 }
