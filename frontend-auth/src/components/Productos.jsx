@@ -2,35 +2,80 @@ import { useEffect, useState } from "react";
 import api from "../services/api";
 import CrearProducto from "./CrearProducto";
 import AdminUsuarios from "./AdminUsuarios";
+import HistorialAuditoria from "./HistorialAuditoria";
 
 function Productos({ onLogout }) {
   const [productos, setProductos] = useState([]);
-  const [vista, setVista] = useState("productos");
+  const [error, setError] = useState("");
+  const [vista, setVista] = useState("productos"); // "productos" | "usuarios"
   const [busqueda, setBusqueda] = useState("");
-  const [precioBusqueda, setPrecioBusqueda] = useState("");
+  const [precioMax, setPrecioMax] = useState("");
+  const [logs, setLogs] = useState([]);
   const role = localStorage.getItem("role");
 
+  const registrarLog = (detalle) => {
+    const nuevoLog = {
+      id: Date.now(),
+      hora: new Date().toLocaleTimeString(),
+      actor: role || "usuario",
+      detalle,
+    };
+    setLogs((prev) => [nuevoLog, ...prev]);
+  };
+
   useEffect(() => {
-    api.get("/productos").then((res) => setProductos(res.data));
+    const cargarProductos = async () => {
+      try {
+        const response = await api.get("/productos");
+        setProductos(response.data);
+      } catch (err) {
+        setError("No autorizado o error al cargar los productos");
+      }
+    };
+
+    cargarProductos();
   }, []);
+
+  const handleProductoCreado = (nuevoProducto) => {
+    setProductos((prev) => [...prev, nuevoProducto]);
+    registrarLog(`Creó el producto "${nuevoProducto.nombre}"`);
+  };
 
   const handleEditar = async (prod) => {
     if (role !== "admin") return;
-    const nombre = prompt("Nuevo nombre:", prod.nombre);
-    const precio = prompt("Nuevo precio:", prod.precio);
-    if (!nombre || precio === null) return;
 
-    const res = await api.patch(`/productos/${prod.id}`, {
-      nombre,
-      precio: Number(precio),
-    });
-    setProductos((prev) => prev.map((p) => (p.id === prod.id ? res.data : p)));
+    const nuevoNombre = prompt("Nuevo nombre:", prod.nombre);
+    const nuevoPrecio = prompt("Nuevo precio:", prod.precio);
+    if (!nuevoNombre || nuevoPrecio === null) return;
+
+    try {
+      const res = await api.patch(`/productos/${prod.id}`, {
+        nombre: nuevoNombre,
+        precio: Number(nuevoPrecio),
+      });
+
+      setProductos((prev) =>
+        prev.map((item) => (item.id === prod.id ? res.data : item))
+      );
+      registrarLog(`Editó el producto "${res.data.nombre}" (ID ${prod.id})`);
+    } catch (err) {
+      setError("No se pudo actualizar el producto.");
+    }
   };
 
-  const handleEliminar = async (id) => {
+  const handleEliminar = async (id, nombre) => {
     if (role !== "admin") return;
-    await api.delete(`/productos/${id}`);
-    setProductos((prev) => prev.filter((p) => p.id !== id));
+
+    const confirmar = window.confirm(`¿Eliminar el producto "${nombre}"?`);
+    if (!confirmar) return;
+
+    try {
+      await api.delete(`/productos/${id}`);
+      setProductos((prev) => prev.filter((item) => item.id !== id));
+      registrarLog(`Eliminó el producto "${nombre}" (ID ${id})`);
+    } catch (err) {
+      setError("No se pudo eliminar el producto.");
+    }
   };
 
   const handleLogout = () => {
@@ -39,12 +84,14 @@ function Productos({ onLogout }) {
     onLogout();
   };
 
-  const filtrados = productos.filter(
-    (p) =>
-      p.nombre.toLowerCase().includes(busqueda.toLowerCase()) &&
-      (precioBusqueda.trim() === "" ||
-        String(p.precio).includes(precioBusqueda.trim()))
-  );
+  const productosFiltrados = productos.filter((prod) => {
+    const coincideNombre = prod.nombre
+      .toLowerCase()
+      .includes(busqueda.trim().toLowerCase());
+    const coincidePrecio =
+      precioMax === "" ? true : Number(prod.precio) <= Number(precioMax);
+    return coincideNombre && coincidePrecio;
+  });
 
   return (
     <div>
@@ -62,32 +109,46 @@ function Productos({ onLogout }) {
         <AdminUsuarios />
       ) : (
         <div>
-          <CrearProducto
-            onProductoCreado={(nuevo) => setProductos((prev) => [...prev, nuevo])}
-          />
+          <h3>Productos</h3>
+          <CrearProducto onProductoCreado={handleProductoCreado} />
 
-          <input
-            placeholder="Buscar..."
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-          />
+          <div>
+            <input
+              type="text"
+              placeholder="Buscar por nombre..."
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+            />
+            <input
+              type="number"
+              placeholder="Precio máximo..."
+              value={precioMax}
+              onChange={(e) => setPrecioMax(e.target.value)}
+            />
+            {(busqueda || precioMax !== "") && (
+              <button
+                onClick={() => {
+                  setBusqueda("");
+                  setPrecioMax("");
+                }}
+              >
+                Limpiar filtros
+              </button>
+            )}
+          </div>
 
-          <input
-            type="number"
-            placeholder="Precio..."
-            value={precioBusqueda}
-            onChange={(e) => setPrecioBusqueda(e.target.value)}
-          />
-
+          {error && <p>{error}</p>}
           <ul>
-            {filtrados.map((prod) => (
+            {productosFiltrados.map((prod) => (
               <li key={prod.id}>
                 {prod.nombre} — ${prod.precio}
                 {role === "admin" && (
                   <>
                     {" "}
                     <button onClick={() => handleEditar(prod)}>Editar</button>
-                    <button onClick={() => handleEliminar(prod.id)}>
+                    <button
+                      onClick={() => handleEliminar(prod.id, prod.nombre)}
+                    >
                       Eliminar
                     </button>
                   </>
@@ -95,8 +156,13 @@ function Productos({ onLogout }) {
               </li>
             ))}
           </ul>
+          {productosFiltrados.length === 0 && (
+            <p>No hay productos que coincidan con el filtro.</p>
+          )}
         </div>
       )}
+
+      <HistorialAuditoria logs={logs} onLimpiar={() => setLogs([])} />
     </div>
   );
 }
