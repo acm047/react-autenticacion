@@ -1,4 +1,4 @@
-﻿import { useState, useCallback } from "react";
+﻿import { useState, useCallback, useEffect } from "react";
 import Login from "./components/login";
 import RegisterComponent from "./components/RegisterComponent";
 import Productos from "./components/Productos";
@@ -14,6 +14,13 @@ function App() {
     setToken(null);
     setVistaAuth("login");
   }, []);
+
+  // Si Axios detecta un 401 (token inválido/expirado), cerrar sesión limpiamente.
+  useEffect(() => {
+    const onAuthLogout = () => handleLogout();
+    window.addEventListener("auth:logout", onAuthLogout);
+    return () => window.removeEventListener("auth:logout", onAuthLogout);
+  }, [handleLogout]);
 
   useInactividad(Boolean(token), 120000, handleLogout);
 

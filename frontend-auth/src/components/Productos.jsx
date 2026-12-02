@@ -5,47 +5,32 @@ import AdminUsuarios from "./AdminUsuarios";
 
 function Productos({ onLogout }) {
   const [productos, setProductos] = useState([]);
-  const [error, setError] = useState("");
-  const [vista, setVista] = useState("productos"); // "productos" | "usuarios"
+  const [vista, setVista] = useState("productos");
   const [busqueda, setBusqueda] = useState("");
-  const [precioMax, setPrecioMax] = useState("");
+  const [precioBusqueda, setPrecioBusqueda] = useState("");
   const role = localStorage.getItem("role");
 
   useEffect(() => {
-    const cargarProductos = async () => {
-      try {
-        const response = await api.get("/productos");
-        setProductos(response.data);
-      } catch (err) {
-        setError("No autorizado o error al cargar los productos");
-      }
-    };
-
-    cargarProductos();
+    api.get("/productos").then((res) => setProductos(res.data));
   }, []);
 
-  const handleProductoCreado = (nuevoProducto) => {
-    setProductos((prev) => [...prev, nuevoProducto]);
-  };
-
   const handleEditar = async (prod) => {
-    const nuevoNombre = prompt("Nuevo nombre:", prod.nombre);
-    const nuevoPrecio = prompt("Nuevo precio:", prod.precio);
-    if (!nuevoNombre || nuevoPrecio === null) return;
+    if (role !== "admin") return;
+    const nombre = prompt("Nuevo nombre:", prod.nombre);
+    const precio = prompt("Nuevo precio:", prod.precio);
+    if (!nombre || precio === null) return;
 
     const res = await api.patch(`/productos/${prod.id}`, {
-      nombre: nuevoNombre,
-      precio: Number(nuevoPrecio),
+      nombre,
+      precio: Number(precio),
     });
-
-    setProductos((prev) =>
-      prev.map((item) => (item.id === prod.id ? res.data : item))
-    );
+    setProductos((prev) => prev.map((p) => (p.id === prod.id ? res.data : p)));
   };
 
   const handleEliminar = async (id) => {
+    if (role !== "admin") return;
     await api.delete(`/productos/${id}`);
-    setProductos((prev) => prev.filter((item) => item.id !== id));
+    setProductos((prev) => prev.filter((p) => p.id !== id));
   };
 
   const handleLogout = () => {
@@ -54,14 +39,12 @@ function Productos({ onLogout }) {
     onLogout();
   };
 
-  const productosFiltrados = productos.filter((prod) => {
-    const coincideNombre = prod.nombre
-      .toLowerCase()
-      .includes(busqueda.trim().toLowerCase());
-    const coincidePrecio =
-      precioMax === "" ? true : Number(prod.precio) <= Number(precioMax);
-    return coincideNombre && coincidePrecio;
-  });
+  const filtrados = productos.filter(
+    (p) =>
+      p.nombre.toLowerCase().includes(busqueda.toLowerCase()) &&
+      (precioBusqueda.trim() === "" ||
+        String(p.precio).includes(precioBusqueda.trim()))
+  );
 
   return (
     <div>
@@ -79,37 +62,25 @@ function Productos({ onLogout }) {
         <AdminUsuarios />
       ) : (
         <div>
-          <h3>Productos</h3>
-          <CrearProducto onProductoCreado={handleProductoCreado} />
+          <CrearProducto
+            onProductoCreado={(nuevo) => setProductos((prev) => [...prev, nuevo])}
+          />
 
-          <div>
-            <input
-              type="text"
-              placeholder="Buscar por nombre..."
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-            />
-            <input
-              type="number"
-              placeholder="Precio máximo..."
-              value={precioMax}
-              onChange={(e) => setPrecioMax(e.target.value)}
-            />
-            {(busqueda || precioMax !== "") && (
-              <button
-                onClick={() => {
-                  setBusqueda("");
-                  setPrecioMax("");
-                }}
-              >
-                Limpiar filtros
-              </button>
-            )}
-          </div>
+          <input
+            placeholder="Buscar..."
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+          />
 
-          {error && <p>{error}</p>}
+          <input
+            type="number"
+            placeholder="Precio..."
+            value={precioBusqueda}
+            onChange={(e) => setPrecioBusqueda(e.target.value)}
+          />
+
           <ul>
-            {productosFiltrados.map((prod) => (
+            {filtrados.map((prod) => (
               <li key={prod.id}>
                 {prod.nombre} — ${prod.precio}
                 {role === "admin" && (
@@ -124,9 +95,6 @@ function Productos({ onLogout }) {
               </li>
             ))}
           </ul>
-          {productosFiltrados.length === 0 && (
-            <p>No hay productos que coincidan con el filtro.</p>
-          )}
         </div>
       )}
     </div>
