@@ -1,20 +1,28 @@
-import { useState } from 'react';
-import api from '../services/api';
+import { useState } from "react";
+import api from "../services/api";
 
 function Login({ onLoginSuccess }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setError("");
+
     try {
-      const response = await api.post('/login', { email, password });
-      localStorage.setItem('token', response.data.accessToken);
-      onLoginSuccess();
+      const res = await api.post("/login", { email, password });
+      const token = res.data.accessToken;
+      const role = res.data.user?.role || "user";
+
+      localStorage.setItem("token", token);
+      localStorage.setItem("role", role);
+
+      if (onLoginSuccess) {
+        onLoginSuccess(token);
+      }
     } catch (err) {
-      setError('Credenciales inválidas o error al iniciar sesión');
+      setError("Credenciales inválidas o error al iniciar sesión");
     }
   };
 
