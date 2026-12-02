@@ -1,16 +1,37 @@
-import { useState } from 'react';
-import Login from './components/login';
-import Productos from './components/Productos';
+import { useState } from "react";
+import Login from "./components/login";
+import RegisterComponent from "./components/RegisterComponent";
+import Productos from "./components/Productos";
 
 function App() {
-  const [autenticado, setAutenticado] = useState(!!localStorage.getItem('token'));
+  const [token, setToken] = useState(localStorage.getItem("token"));
+  const [vistaAuth, setVistaAuth] = useState("login");
+
+  const handleLogout = () => {
+    setToken(null);
+    setVistaAuth("login");
+  };
+
+  if (token) {
+    return <Productos onLogout={handleLogout} />;
+  }
 
   return (
     <div>
-      {autenticado ? (
-        <Productos onLogout={() => setAutenticado(false)} />
+      {vistaAuth === "login" ? (
+        <>
+          <Login onLoginSuccess={(nuevoToken) => setToken(nuevoToken)} />
+          <button onClick={() => setVistaAuth("register")}>
+            Crear cuenta nueva
+          </button>
+        </>
       ) : (
-        <Login onLoginSuccess={() => setAutenticado(true)} />
+        <>
+          <RegisterComponent onRegistroExitoso={() => setVistaAuth("login")} />
+          <button onClick={() => setVistaAuth("login")}>
+            Volver a iniciar sesión
+          </button>
+        </>
       )}
     </div>
   );
